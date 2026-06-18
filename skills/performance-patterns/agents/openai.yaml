@@ -1,0 +1,4 @@
+interface:
+  display_name: "Performance Patterns"
+  short_description: "Cross-platform performance triage"
+  default_prompt: "Use $performance-patterns to triage this Windows, WSL, Linux, or CUDA performance problem."
