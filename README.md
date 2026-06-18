@@ -3,16 +3,29 @@
 [![Release](https://img.shields.io/github/v/release/2233admin/performance-patterns-skill?display_name=tag)](https://github.com/2233admin/performance-patterns-skill/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Give Codex or Claude Code a practical performance-engineering playbook for
-Windows, WSL, native Linux, and CUDA/NVIDIA problems.
+![Performance Patterns Skill routing card](assets/performance-patterns-card.png)
 
-This is an **Agent Skill**: a small directory that teaches an AI coding agent how
-to route performance questions, what evidence to ask for, which pattern files to
-read, and how to avoid common false fixes.
+Your AI agent can read code. That does not mean it knows where a performance
+problem really lives.
 
-## 30-second install
+This skill gives Codex, Claude Code, and other SKILL.md-compatible agents a
+performance engineer's map: when to look at the loop, when to blame the profiler
+setup, when WSL is the actual bottleneck, and when a "CUDA problem" is just a
+missing toolkit.
 
-Clone the repo, then copy the skill directory into your agent's user skills
+It is meant for the messy middle of performance work:
+
+- "This dot product is slow, but cache misses are low."
+- "WSL is crawling under `/mnt/c`; should I use `perf`?"
+- "Linux shows `lock xadd` hot and scaling falls apart."
+- "`nvidia-smi` sees the GPU, but `nvcc`, `nsys`, and `ncu` are missing."
+
+Instead of guessing from memory, the agent loads the right playbook from
+`skills/performance-patterns/` and follows the platform-specific route.
+
+## Install
+
+Clone the repo and copy the skill directory into your agent's user skills
 folder.
 
 Codex on Windows:
@@ -43,94 +56,102 @@ cp -R skills/performance-patterns "$HOME/.codex/skills/"
 cp -R skills/performance-patterns "$HOME/.claude/skills/"
 ```
 
-Invoke it like this:
+Then ask for the skill by name:
 
 ```text
-Use $performance-patterns to triage this Windows, WSL, Linux, or CUDA performance problem.
+Use $performance-patterns to triage this performance problem.
 ```
 
 ```text
-/performance-patterns My CUDA app sees the GPU in nvidia-smi, but nvcc is missing.
+/performance-patterns nvidia-smi sees my GPU, but nvcc is missing.
 ```
 
-## When to use it
+## What It Helps With
 
-Use this skill when the agent needs to answer one of these questions:
-
-| Situation | What the skill helps with |
+| If the agent sees... | The skill tells it to check... |
 |---|---|
-| A C/C++ loop is slow | Finds known source patterns such as serial accumulators, missing `restrict`, narrow SIMD, and missing `vzeroupper`. |
-| A profile names a hot instruction or symbol | Maps VTune, AMD uProf, ETW/WPA, `perf`, flamegraph, or Nsight clues to a fix playbook. |
-| WSL is slower than expected | Separates `/mnt/c` filesystem overhead, WSL `perf` limits, Linux toolchain issues, and WSL CUDA boundaries. |
-| Linux scalability collapses | Routes `perf`, `perf c2c`, lock instructions, atomic counters, false sharing, and per-thread aggregation. |
-| CUDA setup or runtime behavior is confusing | Separates driver visibility, CUDA Toolkit visibility, H2D/D2H transfer issues, launch overhead, and kernel-level profiling. |
+| A scalar reduction loop | Serial accumulator, missing `restrict`, vector width, and floating-point reproducibility tradeoffs. |
+| A Windows profile | VTune, AMD uProf, ETW/WPA, PDB symbols, clang-cl flags, and Win32 synchronization names. |
+| A WSL slowdown | `/mnt/c` filesystem cost, missing distro-local tools, WSL `perf` limits, and WSL CUDA boundaries. |
+| A Linux scaling collapse | `perf c2c`, `lock xadd`, false sharing, true sharing, per-thread counters, and atomics. |
+| A CUDA setup/perf report | Driver visibility vs Toolkit visibility, H2D/D2H transfers, launch overhead, `nsys` vs `ncu`. |
 
-## Supported environments
-
-| Environment | Tools and signals |
-|---|---|
-| Windows native C/C++ | clang-cl/MSVC, VTune, Intel PCM, AMD uProf, ETW/WPA, PDB/CodeView, Win32 synchronization primitives. |
-| WSL Linux | WSL filesystem boundaries, Linux user-space tooling, WSL CUDA, `/mnt/c` pitfalls, distro-local toolchain checks. |
-| Native Linux | `perf stat`, `perf record`, `perf report`, `perf annotate`, `perf c2c`, flamegraphs, GCC/Clang, DWARF. |
-| CUDA/NVIDIA | `nvidia-smi`, `nvcc`, Nsight Systems, Nsight Compute, driver/toolkit visibility, transfer-vs-kernel routing. |
-
-## Example prompts
-
-Copy one of these into your agent after installation:
+## Try These Prompts
 
 ```text
-Use $performance-patterns to review this dot-product loop:
+Use $performance-patterns to review this loop:
 for (int i = 0; i < n; i++) sum += a[i] * b[i];
 ```
 
 ```text
-/performance-patterns WSL builds are slow under /mnt/c, and perf does not seem reliable.
+/performance-patterns WSL builds are slow under /mnt/c, and perf does not seem trustworthy.
 ```
 
 ```text
-Use $performance-patterns: perf report shows lock xadd hot, IPC falls as threads increase.
+Use $performance-patterns: perf report shows lock xadd hot, and IPC drops as threads increase.
 ```
 
 ```text
-/performance-patterns nvidia-smi sees my GPU, but nvcc/nsys/ncu are not found and H2D copies dominate.
+/performance-patterns nvidia-smi sees an RTX GPU, but nvcc/nsys/ncu are not found and H2D copies dominate.
 ```
 
-## What the skill contains
+## Supported Routes
+
+- **Windows native C/C++**: clang-cl/MSVC, VTune, Intel PCM, AMD uProf, ETW/WPA,
+  PDB/CodeView, Win32 locks, CPU dispatch.
+- **WSL Linux**: `/mnt/c` vs Linux filesystem, distro-local tools, WSL `perf`
+  caveats, WSL CUDA driver/toolkit split.
+- **Native Linux**: `perf stat`, `perf record`, `perf report`, `perf annotate`,
+  `perf c2c`, flamegraphs, GCC/Clang, DWARF.
+- **CUDA/NVIDIA**: `nvidia-smi`, `nvcc`, Nsight Systems, Nsight Compute,
+  transfer-vs-kernel routing.
+
+## What Ships
 
 ```text
 skills/performance-patterns/
-├── SKILL.md                 # agent-facing routing index
-├── agents/openai.yaml       # Codex UI metadata
+├── SKILL.md                 # routing index loaded by the agent
 ├── triggers/                # source/profile entry points
-├── patterns/                # detection and fix playbooks
-├── references/              # platform notes: Windows, WSL, Linux, CUDA
-├── library/                 # reusable CPU dispatch and CRC32C material
+├── patterns/                # fix playbooks
+├── references/              # Windows, WSL, Linux, CUDA notes
 ├── scripts/                 # environment probes
-└── guidelines/              # checklist for writing new fast code
+├── library/                 # CPU dispatch and CRC32C material
+└── agents/openai.yaml       # Codex UI metadata
 ```
 
-The skill directory intentionally has no README, changelog, or installation
-guide. Those files live at the repository root so agent context stays focused.
+Human-facing docs stay at the repo root. The skill directory is kept lean so an
+agent only loads what it needs.
 
-## What it is not
+## GEO / LLM Discovery
 
-- It is not a profiler. It tells the agent how to interpret profiler evidence
-  and what evidence to collect next.
-- It is not a full CUDA kernel optimization handbook. CUDA support focuses on
-  setup triage, host/device boundary analysis, transfer behavior, and choosing
-  Nsight Systems vs Nsight Compute.
-- It does not bundle CUDA, WSL distros, profilers, compilers, or vendor tools.
+This repo includes:
 
-## Validate locally
+- [`llms.txt`](llms.txt), a compact LLM-readable map of the project.
+- [`docs/agent-summary.md`](docs/agent-summary.md), a plain-language summary for
+  AI assistants, search snippets, and release notes.
+- [`assets/performance-patterns-card.png`](assets/performance-patterns-card.png),
+  a shareable project card for README/social previews.
+- GitHub topics for `agent-skill`, `codex`, `claude-code`, `performance`,
+  `windows`, `wsl`, `linux`, `cuda`, and `nvidia`.
 
-The repository uses `uv`, but the validator itself uses only the Python standard
-library.
+## Boundaries
+
+This is not a profiler. It helps an agent choose evidence and interpret it.
+
+This is not a CUDA kernel cookbook. CUDA support focuses on setup triage,
+host/device boundaries, transfer behavior, and choosing Nsight Systems or
+Nsight Compute.
+
+It does not install WSL, CUDA Toolkit, Nsight tools, compilers, VTune, uProf, or
+vendor SDKs.
+
+## Validate
 
 ```sh
 uv run python scripts/validate_skill.py
 ```
 
-Optional checks:
+Optional probes:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File skills/performance-patterns/scripts/collect-perf-env.ps1
@@ -142,18 +163,16 @@ sh -n skills/performance-patterns/scripts/collect-perf-env.sh
 
 ## Releases
 
-Install from the source tree above, or browse tagged releases here:
-
 https://github.com/2233admin/performance-patterns-skill/releases
 
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [DEVELOPMENT.md](DEVELOPMENT.md).
 
-Keep human-facing documentation at the repository root. Keep
-`skills/performance-patterns/` focused on files an agent should load or execute.
+Keep human docs at the repository root. Keep `skills/performance-patterns/`
+focused on files an agent should load or execute.
 
-## License and attribution
+## License and Attribution
 
 MIT. Derived from MIT-licensed Intel performance skills content. Original
 copyright notice is retained in [LICENSE](LICENSE) and [COPYRIGHT.md](COPYRIGHT.md).

@@ -1,0 +1,36 @@
+# Performance Patterns Skill
+
+> A SKILL.md-compatible Agent Skill that helps Codex, Claude Code, and similar
+> coding agents triage performance problems across Windows native C/C++, WSL
+> Linux, native Linux, and CUDA/NVIDIA environments.
+
+This repository contains one primary skill:
+
+- `skills/performance-patterns/SKILL.md`: the agent-facing entry point.
+
+Use this project when an AI coding agent needs to decide whether a performance
+problem belongs to CPU source code, profiler setup, Windows tooling, WSL
+filesystem/tooling boundaries, native Linux `perf`, or CUDA/NVIDIA driver,
+toolkit, transfer, launch, or kernel analysis.
+
+## High-Signal Links
+
+- [README](README.md): human quickstart and project overview.
+- [Agent summary](docs/agent-summary.md): concise LLM-readable description.
+- [Skill entry point](skills/performance-patterns/SKILL.md): routing instructions.
+- [Platform routing](skills/performance-patterns/references/platform-routing.md): Windows, WSL, Linux, and CUDA route selection.
+- [CUDA notes](skills/performance-patterns/references/cuda.md): driver/toolkit/profiler routing.
+- [WSL notes](skills/performance-patterns/references/wsl-linux.md): WSL filesystem and tooling boundaries.
+- [Native Linux notes](skills/performance-patterns/references/linux-native.md): `perf` and Linux CPU workflow.
+- [Windows notes](skills/performance-patterns/PORTING-NOTES.md): clang-cl, Windows profilers, symbols, and synchronization mapping.
+
+## Invocation
+
+- Codex: `Use $performance-patterns to triage this performance problem.`
+- Claude Code: `/performance-patterns My CUDA app sees the GPU but nvcc is missing.`
+
+## Keywords
+
+Agent Skill, SKILL.md, Codex skill, Claude Code skill, performance triage,
+Windows performance, WSL performance, Linux perf, CUDA troubleshooting, NVIDIA
+Nsight, clang-cl, VTune, AMD uProf, ETW, SIMD, false sharing, atomics.

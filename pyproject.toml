@@ -1,6 +1,6 @@
 [project]
 name = "performance-patterns-skill"
-version = "0.1.0"
+version = "0.1.1"
 description = "Agent skill for Windows, WSL, Linux, and CUDA performance triage"
 readme = "README.md"
 requires-python = ">=3.10"

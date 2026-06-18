@@ -66,7 +66,11 @@ def parse_frontmatter(text: str) -> dict[str, str] | None:
 
 
 def iter_markdown_files(root: pathlib.Path) -> list[pathlib.Path]:
-    return sorted(root.rglob("*.md"))
+    files = sorted(root.rglob("*.md"))
+    llms = root / "llms.txt"
+    if llms.is_file():
+        files.append(llms)
+    return files
 
 
 def check_markdown_links(repo_root: pathlib.Path, errors: list[str]) -> None:
